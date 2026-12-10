@@ -5,18 +5,17 @@ pipeline {
 
     /* Variables globales */
     environment {
-        // Nom local de l'image 
-        BACKEND_IMAGE = ""
-        FRONTEND_IMAGE = ""
-        DOCKERHUB_CREDENTIALS = ""
-        
+        // Nom local de l'image
+        BACKEND_IMAGE = "emp_backend"
+        FRONTEND_IMAGE = "emp_frontend"
+        DOCKERHUB_CREDENTIALS = "dockerhub-cred"
+
         // Repo folders
-        
-        BACKEND = ""
-        FRONTEND = ""
+        BACKEND = "emp_backend"
+        FRONTEND = "emp_frontend"
 
         // URL du repo GitHub
-        GIT_REPO = ""
+        GIT_REPO = "https://github.com/imenepmenaa-png/employee-management.git"
     }
 
     stages {
@@ -24,11 +23,8 @@ pipeline {
         stage('Checkout') {
             steps {
                 echo "==> Récupération du code source depuis GitHub"
-
-                /* Clone le repo avec tes identifiants Jenkins ''
-                   - branch: mets 'main' ou 'master' selon ta branche */
                 git branch: 'main',
-                    credentialsId: '',
+                    credentialsId: 'github-cred',
                     url: "${GIT_REPO}"
             }
         }
@@ -58,98 +54,55 @@ pipeline {
             }
         }
 
- 
         stage('Build Docker Image emp -- backend') {
             steps {
-                echo "==> Build de l'image Docker locale"
-
-                    /* On construit l'image Docker en tag 'latest'
-                    Le Dockerfile doit être à la racine du repo */
-                //sh """
-                //    docker build -t ${BACKEND_IMAGE}:latest ${BACKEND}
-                //"""
-                sh 'docker build -t ${BACKEND_IMAGE}:latest ${BACKEND}'            
+                echo "==> Build de l'image Docker backend"
+                sh 'docker build -t ${BACKEND_IMAGE}:latest ${BACKEND}'
             }
         }
-                
+
         stage('Build Docker Image emp -- frontend') {
             steps {
-                echo "==> Build de l'image Docker locale"
-
-                 /* On construit l'image Docker en tag 'latest'
-                    Le Dockerfile doit être à la racine du repo */
-                /*sh """
-                    docker build -t ${FRONTEND_IMAGE}:latest ${FRONTEND}
-                """*/
+                echo "==> Build de l'image Docker frontend"
                 sh 'docker build -t ${FRONTEND_IMAGE}:latest ${FRONTEND}'
             }
         }
-            
-        
+
         stage('Push Docker Image emp -- backend') {
             steps {
-                echo "==> Push de l'image sur Docker Hub (tag: latest)"
-
-                /* On utilise les identifiants Jenkins ''
-                   ATTENTION :
-                   - usernameVariable = ton username Docker Hub
-                   - passwordVariable = le mot de passe / token Docker Hub
-                */
+                echo "==> Push de l'image backend sur Docker Hub (tag: latest)"
                 script {
                     withCredentials([usernamePassword(
-                        credentialsId: '',
+                        credentialsId: 'dockerhub-cred',
                         usernameVariable: 'DOCKERHUB_USER',
                         passwordVariable: 'DOCKERHUB_PASS'
                     )]) {
-
-                        // login Docker Hub
-                        sh """
-                            echo "${DOCKERHUB_PASS}" | docker login -u "${DOCKERHUB_USER}" --password-stdin
-                        """
-
-                        // retag l'image locale avec ton namespace Docker Hub
-                        sh """
+                        sh 'echo "$DOCKERHUB_PASS" | docker login -u "$DOCKERHUB_USER" --password-stdin'
+                        sh '''
                             docker tag ${BACKEND_IMAGE}:latest ${DOCKERHUB_USER}/${BACKEND_IMAGE}:latest
                             docker push ${DOCKERHUB_USER}/${BACKEND_IMAGE}:latest
-                        """
-
-                        // logout 
-                        sh "docker logout"
+                        '''
+                        sh 'docker logout'
                     }
                 }
             }
         }
 
-        
         stage('Push Docker Image emp -- frontend') {
             steps {
-                echo "==> Push de l'image sur Docker Hub (tag: latest)"
-
-                /* On utilise les identifiants Jenkins ''
-                   ATTENTION :
-                   - usernameVariable = ton username Docker Hub
-                   - passwordVariable = le mot de passe / token Docker Hub
-                */
+                echo "==> Push de l'image frontend sur Docker Hub (tag: latest)"
                 script {
                     withCredentials([usernamePassword(
-                        credentialsId: '',
+                        credentialsId: 'dockerhub-cred',
                         usernameVariable: 'DOCKERHUB_USER',
                         passwordVariable: 'DOCKERHUB_PASS'
                     )]) {
-
-                        // login Docker Hub
-                        sh """
-                            echo "${DOCKERHUB_PASS}" | docker login -u "${DOCKERHUB_USER}" --password-stdin
-                        """
-
-                        // retag l'image locale avec ton namespace Docker Hub
-                        sh """
+                        sh 'echo "$DOCKERHUB_PASS" | docker login -u "$DOCKERHUB_USER" --password-stdin'
+                        sh '''
                             docker tag ${FRONTEND_IMAGE}:latest ${DOCKERHUB_USER}/${FRONTEND_IMAGE}:latest
                             docker push ${DOCKERHUB_USER}/${FRONTEND_IMAGE}:latest
-                        """
-
-                        // logout 
-                        sh "docker logout"
+                        '''
+                        sh 'docker logout'
                     }
                 }
             }
@@ -157,10 +110,10 @@ pipeline {
 
         stage('Déploiement avec Docker Compose') {
             steps {
+                echo "==> Déploiement de la stack avec Docker Compose"
                 sh 'docker compose up -d'
             }
         }
-
     }
 
     post {
@@ -173,7 +126,6 @@ pipeline {
         }
         failure {
             echo 'Pipeline en échec : consulter le stage et les rapports de tests.'
-        
         }
     }
 }
