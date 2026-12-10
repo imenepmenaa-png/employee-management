@@ -3,6 +3,10 @@ pipeline {
        ⚠ Cet agent doit avoir Docker installé et le droit d'exécuter "docker build / docker push". */
     agent any
 
+    triggers {
+        githubPush()
+    }
+
     /* Variables globales */
     environment {
         // Nom local de l'image
